@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+/test-results/
+/planned-tests.txt
+observer-debug.jsonl
+*.log
+.DS_Store

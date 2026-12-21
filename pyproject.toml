@@ -1,0 +1,51 @@
+[project]
+name = "sample-pytest-test-repo"
+version = "0.0.0"
+description = "A lifelike pytest suite for the Acme Shop demo app, reported to Observer with pytest-observer."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "pytest>=8.2",
+    "pytest-observer",
+    "pytest-rerunfailures>=14.0",
+    "pytest-timeout>=2.3",
+    "pytest-xdist>=3.6",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.6"]
+
+[tool.uv]
+package = false
+# stanterprise-protobuf (a pytest-observer dependency) pins betterproto to a pre-release;
+# allow pre-releases for that pin only, so nothing else (e.g. httpx 1.0 dev) slips in.
+prerelease = "explicit"
+constraint-dependencies = ["betterproto==2.0.0b7"]
+
+[tool.uv.sources]
+# Local checkout until pytest-observer is on PyPI; see "Plugin dependency" in the README.
+pytest-observer = { path = "../pytest-observer", editable = true }
+
+[tool.pytest.ini_options]
+minversion = "8.2"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+timeout = 30
+markers = [
+    "smoke: fast checks that the shop is up and its core flows work",
+    "api: HTTP API tests",
+    "slow: tests that wait on asynchronous behaviour",
+    "unstable: chaos tests that fail outright when a fault is injected (no reruns)",
+]
+# Reporting stays off unless --observer or STANTERPRISE_ENABLED=true; these only shape what is sent.
+stanterprise_steps = "true"
+stanterprise_project = "acme-shop"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "PT", "SIM", "RUF"]

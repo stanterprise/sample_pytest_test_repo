@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      CHAOS: "off"
+    defaults:
+      run:
+        working-directory: sample
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sample
+      # pytest-observer is not on PyPI yet; pyproject.toml installs it from ../pytest-observer.
+      - uses: actions/checkout@v4
+        with:
+          repository: stanterprise/pytest-observer
+          token: ${{ secrets.PYTEST_OBSERVER_TOKEN }}
+          path: pytest-observer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: sample/uv.lock
+      # Not --locked: the plugin checkout tracks its default branch, so its metadata can drift.
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Verifier unit tests
+        run: uv run pytest scripts -q
+      - name: Plan the suite
+        run: uv run pytest --collect-only -q > planned-tests.txt
+      - name: Run the suite without chaos
+        run: uv run pytest -n auto || true
+      - name: Every test must pass or be intentionally skipped
+        run: uv run python scripts/verify_run.py --strict --results test-results/results.json --planned planned-tests.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: sample/test-results/
+          retention-days: 7

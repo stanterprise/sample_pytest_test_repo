@@ -1,0 +1,183 @@
+name: Lifelike suite
+run-name: "Lifelike suite (${{ github.event_name }}, ${{ github.run_id }})"
+
+# Populates the Observer demo instance with realistic pytest runs: twice a day on the default
+# branch, or on demand. Chaos tests (flaky / unstable markers) fail at random by design;
+# scripts/verify_run.py fails the workflow only for unexpected harness problems.
+
+on:
+  schedule:
+    - cron: "17 6,18 * * *"
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Parallel shard jobs"
+        type: choice
+        default: "3"
+        options: ["1", "2", "3", "4", "6"]
+      chaos:
+        description: "Inject random faults into flaky/unstable tests"
+        type: boolean
+        default: true
+      chaos_rate:
+        description: "Fault probability multiplier (1 = lifelike, 0.5 = calmer, 3 = stormy)"
+        type: string
+        default: "1"
+      extra_args:
+        description: "Extra pytest arguments, e.g. -m smoke or -k refund"
+        type: string
+        default: ""
+      report_to_observer:
+        description: "Send results to the Observer demo instance"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifelike-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CI: "true"
+  SHARDS: ${{ inputs.shards || '3' }}
+  CHAOS: ${{ (github.event_name == 'schedule' || inputs.chaos) && 'on' || 'off' }}
+  CHAOS_RATE: ${{ inputs.chaos_rate || '1' }}
+  EXTRA_ARGS: ${{ inputs.extra_args }}
+  REPORT_TO_OBSERVER: ${{ github.event_name == 'schedule' || inputs.report_to_observer }}
+  # Stable across "Re-run failed jobs", so re-run shards join the same Observer run.
+  STANTERPRISE_RUN_ID: lifelike-pytest-${{ github.repository_id }}-${{ github.run_id }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    defaults:
+      run:
+        working-directory: sample
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sample
+      # pytest-observer is not on PyPI yet; pyproject.toml installs it from ../pytest-observer.
+      - uses: actions/checkout@v4
+        with:
+          repository: stanterprise/pytest-observer
+          token: ${{ secrets.PYTEST_OBSERVER_TOKEN }}
+          path: pytest-observer
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: sample/uv.lock
+      - run: uv sync
+      - name: Validate ingestion secret
+        if: env.REPORT_TO_OBSERVER == 'true'
+        env:
+          STANTERPRISE_INGESTION_AUTH_KEY: ${{ secrets.STANTERPRISE_INGESTION_AUTH_KEY }}
+        run: |
+          python3 -c '
+          import os, re
+          if not re.fullmatch(r"[\x21-\x7e]{32,}", os.environ.get("STANTERPRISE_INGESTION_AUTH_KEY", "")):
+              raise SystemExit("Missing or invalid STANTERPRISE_INGESTION_AUTH_KEY secret")
+          '
+      - name: List planned tests
+        id: plan
+        run: |
+          # Collection does not start the app, so this job needs no Node.
+          # shellcheck disable=SC2086
+          uv run pytest --collect-only -q $EXTRA_ARGS > planned-tests.txt
+          python3 -c 'import json, os; print("shards=" + json.dumps(list(range(1, int(os.environ["SHARDS"]) + 1))))' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planned-tests
+          path: sample/planned-tests.txt
+          retention-days: 7
+
+  test:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    defaults:
+      run:
+        working-directory: sample
+    env:
+      STANTERPRISE_ENABLED: ${{ github.event_name == 'schedule' || inputs.report_to_observer }}
+      STANTERPRISE_GRPC_ADDRESS: grpc.observer.rocks:443
+      STANTERPRISE_GRPC_TLS: "true"
+      STANTERPRISE_RUN_NAME: "Acme Shop lifelike pytest (${{ github.event_name }})"
+      # Observer run markers (comma-separated key=value). Every shard must send the same value:
+      # only the first run-start initializes a run's markers.
+      STANTERPRISE_META_MARKER: >-
+        demo-lifelike,suite=lifelike,language=python,framework=pytest,source=github-actions,trigger=${{ github.event_name }},branch=${{ github.ref_name }},chaos=${{ (github.event_name == 'schedule' || inputs.chaos) && 'on' || 'off' }},chaos-rate=${{ inputs.chaos_rate || '1' }}
+      STANTERPRISE_META_COMMIT: ${{ github.sha }}
+      STANTERPRISE_META_WORKFLOW_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sample
+      - uses: actions/checkout@v4
+        with:
+          repository: stanterprise/pytest-observer
+          token: ${{ secrets.PYTEST_OBSERVER_TOKEN }}
+          path: pytest-observer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: sample/uv.lock
+      - run: uv sync
+      - name: Run shard ${{ matrix.shard }}/${{ env.SHARDS }}
+        env:
+          STANTERPRISE_INGESTION_AUTH_KEY: ${{ secrets.STANTERPRISE_INGESTION_AUTH_KEY }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # Chaos failures are expected; the verify job decides whether the run is healthy.
+          # shellcheck disable=SC2086
+          uv run pytest -n auto --shard "$SHARD/$SHARDS" \
+            --acme-results "test-results/results-$SHARD.json" $EXTRA_ARGS \
+            2>&1 | tee "test-results-shard-$SHARD.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-results-${{ matrix.shard }}
+          overwrite: true
+          path: |
+            sample/test-results/
+            sample/test-results-shard-${{ matrix.shard }}.log
+          retention-days: 7
+
+  verify:
+    if: ${{ always() && needs.plan.result == 'success' }}
+    needs: [plan, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-results-*
+          merge-multiple: true
+          path: shards
+      - uses: actions/download-artifact@v4
+        with:
+          name: planned-tests
+      - name: Verify outcomes and Observer delivery
+        run: |
+          args=(--planned planned-tests.txt)
+          for results in shards/test-results/results-*.json; do
+            [ -e "$results" ] && args+=(--results "$results")
+          done
+          if [ "$REPORT_TO_OBSERVER" = "true" ]; then args+=(--observer-api https://observer.rocks); fi
+          if [ "$CHAOS" = "off" ]; then args+=(--strict); fi
+          python3 scripts/verify_run.py "${args[@]}"
