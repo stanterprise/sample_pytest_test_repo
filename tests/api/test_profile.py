@@ -27,6 +27,7 @@ class TestAvatar:
             served = api.get("/api/profile/avatar")
             assert served.headers["content-type"] == content_type
             assert served.content == PIXEL_PNG
+            observer.attach("served avatar", served.content, mime_type=content_type)
         assert api.get("/api/me").json()["avatar"] == {
             "name": "me at camp.png",
             "size": len(PIXEL_PNG),

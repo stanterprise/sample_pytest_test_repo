@@ -153,11 +153,12 @@ dependency from `../pytest-observer`. After the release, remove the `[tool.uv.so
 
 ### Known pytest-observer gaps
 
-- Reruns from pytest-rerunfailures arrive as separate reports with an unknown status, under the
-  same test case ID and retry index 0, so Observer does not yet show them as flaky attempts.
-  [scripts/verify_run.py](scripts/verify_run.py) reads reruns from `results.json` instead.
-- There is no attachment API.
 - The plugin logs no delivery-complete line, so the verifier asks the Observer API instead.
+
+Reruns are reported as separate attempts, so a test that passes on a rerun shows as flaky in
+Observer, and expected failures show as passed with `xfail.*` metadata. Chaos faults recorded with
+`record_property` appear as `property.chaos` test metadata, and the avatar test attaches the image
+it downloads.
 
 ## GitHub Actions
 
