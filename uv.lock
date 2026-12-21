@@ -365,31 +365,15 @@ wheels = [
 [[package]]
 name = "pytest-observer"
 version = "0.1.0"
-source = { editable = "../pytest-observer" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "grpclib" },
     { name = "pytest" },
     { name = "stanterprise-protobuf" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "grpclib", specifier = ">=0.4.7" },
-    { name = "pytest", specifier = ">=8.0" },
-    { name = "pytest-xdist", marker = "extra == 'xdist'", specifier = ">=3.5" },
-    { name = "stanterprise-protobuf", specifier = ">=0.1.4" },
-]
-provides-extras = ["xdist"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=1.10" },
-    { name = "pytest", specifier = ">=8.0" },
-    { name = "pytest-asyncio", specifier = ">=0.23" },
-    { name = "pytest-cov", specifier = ">=5.0" },
-    { name = "pytest-rerunfailures", specifier = ">=14.0" },
-    { name = "pytest-xdist", specifier = ">=3.5" },
-    { name = "ruff", specifier = ">=0.5" },
+sdist = { url = "https://files.pythonhosted.org/packages/0f/94/65055abc1ec3be4483af6f6464652e03bece699b5900833e8a706315ad13/pytest_observer-0.1.0.tar.gz", hash = "sha256:5ec93f7fabc3c40dbffd7d4d90a07ac9311820ee267d06e767c405ddded18865", size = 56295, upload-time = "2026-12-21T20:11:32.965Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e2/3e/af1e200addbec0c911973668ff1465167519642a45cffea22aa99e78933b/pytest_observer-0.1.0-py3-none-any.whl", hash = "sha256:6ae25da60843e7cdae45924ab4fa583ac6dabb2c7141eeda409e6770d10d2919", size = 46998, upload-time = "2026-12-21T20:11:31.913Z" },
 ]
 
 [[package]]
@@ -490,7 +474,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "pytest", specifier = ">=8.2" },
-    { name = "pytest-observer", editable = "../pytest-observer" },
+    { name = "pytest-observer", specifier = "==0.1.0" },
     { name = "pytest-rerunfailures", specifier = ">=14.0" },
     { name = "pytest-timeout", specifier = ">=2.3" },
     { name = "pytest-xdist", specifier = ">=3.6" },

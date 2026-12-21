@@ -15,11 +15,10 @@ lifelike suite with chaos off (no Observer reporting).
 
 ## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/), Node.js 24 (for the app under test) and a checkout of
-`pytest-observer` next to this repository (see [The plugin dependency](#the-plugin-dependency)).
+Requires [uv](https://docs.astral.sh/uv/) and Node.js 24 (for the app under test).
 
 ```bash
-uv sync
+uv sync --locked
 uv run pytest                    # lifelike suite with chaos, results stay local
 CHAOS=off uv run pytest -n auto  # chaos off: everything should pass
 uv run pytest -m smoke           # smoke tests only
@@ -147,9 +146,8 @@ See the pytest-observer README for every option and its `--observer-*` flag.
 
 ### The plugin dependency
 
-Until pytest-observer is on PyPI, [pyproject.toml](pyproject.toml) installs it as an editable path
-dependency from `../pytest-observer`. After the release, remove the `[tool.uv.sources]` entry
-(and the `betterproto` constraint if the release no longer needs it), then run `uv lock`.
+The sample pins [`pytest-observer` 0.1.0](https://pypi.org/project/pytest-observer/0.1.0/) in
+[pyproject.toml](pyproject.toml). `uv sync --locked` installs it from PyPI, without a separate checkout.
 
 ### Known pytest-observer gaps
 
@@ -164,9 +162,6 @@ it downloads.
 
 Repository secrets:
 
-- `PYTEST_OBSERVER_TOKEN`: a read-only token for `stanterprise/pytest-observer`. While that repo is
-  private, every workflow checks it out next to this one. Pull requests from forks do not get the
-  secret.
 - `STANTERPRISE_INGESTION_AUTH_KEY`: the demo instance's ingestion key.
 
 Workflows:

@@ -26,12 +26,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: sample
-      # pytest-observer is not on PyPI yet; pyproject.toml installs it from ../pytest-observer.
-      - uses: actions/checkout@v4
-        with:
-          repository: stanterprise/pytest-observer
-          token: ${{ secrets.PYTEST_OBSERVER_TOKEN }}
-          path: pytest-observer
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -40,8 +34,7 @@ jobs:
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: sample/uv.lock
-      # Not --locked: the plugin checkout tracks its default branch, so its metadata can drift.
-      - run: uv sync
+      - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - name: Verifier unit tests
