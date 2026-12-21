@@ -35,6 +35,7 @@ xfail_strict = true
 timeout = 30
 markers = [
     "smoke: fast checks that the shop is up and its core flows work",
+    "observer_demo: representative test tagged to verify Observer reporting",
     "api: HTTP API tests",
     "slow: tests that wait on asynchronous behaviour",
     "unstable: chaos tests that fail outright when a fault is injected (no reruns)",

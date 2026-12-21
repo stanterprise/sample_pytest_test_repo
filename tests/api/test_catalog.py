@@ -12,6 +12,7 @@ PRODUCT_FIELDS = {"id", "sku", "name", "category", "price", "stock", "rating", "
 
 
 @pytest.mark.smoke
+@pytest.mark.observer_demo
 def test_lists_products_with_a_stable_schema(http: httpx.Client) -> None:
     response = expect_ok(http.get("/api/products"))
     assert response.headers["content-type"].startswith("application/json")

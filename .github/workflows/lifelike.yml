@@ -116,7 +116,7 @@ jobs:
       # Observer run markers (comma-separated key=value). Every shard must send the same value:
       # only the first run-start initializes a run's markers.
       STANTERPRISE_META_MARKER: >-
-        demo-lifelike,suite=lifelike,language=python,framework=pytest,source=github-actions,trigger=${{ github.event_name }},branch=${{ github.ref_name }},chaos=${{ (github.event_name == 'schedule' || inputs.chaos) && 'on' || 'off' }},chaos-rate=${{ inputs.chaos_rate || '1' }}
+        demo-lifelike,observer_demo,suite=lifelike,language=python,framework=pytest,source=github-actions,trigger=${{ github.event_name }},branch=${{ github.ref_name }},chaos=${{ (github.event_name == 'schedule' || inputs.chaos) && 'on' || 'off' }},chaos-rate=${{ inputs.chaos_rate || '1' }}
       STANTERPRISE_META_COMMIT: ${{ github.sha }}
       STANTERPRISE_META_WORKFLOW_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:

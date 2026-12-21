@@ -63,8 +63,9 @@ scripts/
   test_verify_run.py  its unit tests
 ```
 
-Markers (`--strict-markers` is on): `smoke`, `api`, `slow`, `unstable`, and `flaky` from
-pytest-rerunfailures.
+Markers (`--strict-markers` is on): `smoke`, `api`, `slow`, `observer_demo`, `unstable`, and
+`flaky` from pytest-rerunfailures. The catalog API smoke test carries `observer_demo` as the
+counterpart to `@observer_demo` in the Playwright sample.
 
 ### Scenario coverage
 
@@ -183,4 +184,4 @@ All shards of a run send the same markers, because only the first run start sets
 
 | Workflow | Markers |
 | --- | --- |
-| Lifelike suite | `demo-lifelike`, `suite=lifelike`, `language=python`, `framework=pytest`, `source=github-actions`, `trigger=schedule` or `workflow_dispatch`, `branch=<name>`, `chaos=on` or `off`, `chaos-rate=<n>` |
+| Lifelike suite | `demo-lifelike`, `observer_demo`, `suite=lifelike`, `language=python`, `framework=pytest`, `source=github-actions`, `trigger=schedule` or `workflow_dispatch`, `branch=<name>`, `chaos=on` or `off`, `chaos-rate=<n>` |
